@@ -25,17 +25,18 @@ def insert_snapshot(conn, route_id: str, check_run_id: str, provider_name: str, 
             INSERT INTO price_snapshots
               (id, route_id, check_run_id, provider, airline_code, airline_name,
                cabin_class, price_usd, currency, seats_available,
-               departure_time, arrival_time, duration_mins, stops,
-               booking_url, raw_offer)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+               departure_time, arrival_time, return_departure_time, return_arrival_time,
+               duration_mins, stops, booking_url, raw_offer)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
             ON CONFLICT (check_run_id, airline_code, cabin_class, pricing_type) DO NOTHING
             RETURNING id
             """,
             (sid, route_id, check_run_id, provider_name,
              offer.airline_code, offer.airline_name, offer.cabin_class,
              offer.price_usd, offer.currency, offer.seats_available,
-             offer.departure_time, offer.arrival_time, offer.duration_mins,
-             offer.stops, offer.booking_url, Jsonb(offer.raw_offer)),
+             offer.departure_time, offer.arrival_time,
+             offer.return_departure_time, offer.return_arrival_time,
+             offer.duration_mins, offer.stops, offer.booking_url, Jsonb(offer.raw_offer)),
         )
         row = cur.fetchone()
         conn.commit()
