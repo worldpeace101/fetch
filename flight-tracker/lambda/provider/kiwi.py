@@ -28,8 +28,8 @@ class KiwiProvider(FlightProvider):
         params = {
             "fly_from": p.origin,
             "fly_to": p.destination,
-            "date_from": p.travel_date,
-            "date_to": p.travel_date,
+            "date_from": p.departure_date,
+            "date_to": p.departure_date,
             "selected_cabins": cabin_map.get(p.cabin_class, "M"),
             "curr": "USD",
             "limit": 50,
@@ -44,7 +44,7 @@ class KiwiProvider(FlightProvider):
         for item in data.get("data", []):
             airline_code = item.get("airlines", ["??"])[0]
             booking_url = item.get("deep_link") or build_fallback_url(
-                p.origin, p.destination, p.travel_date, airline_code
+                p.origin, p.destination, p.departure_date, airline_code
             )
             dep = item.get("dTime")
             arr = item.get("aTime")
@@ -57,6 +57,8 @@ class KiwiProvider(FlightProvider):
                 seats_available=item.get("availability", {}).get("seats"),
                 departure_time=datetime.utcfromtimestamp(dep) if dep else None,
                 arrival_time=datetime.utcfromtimestamp(arr) if arr else None,
+                return_departure_time=None,
+                return_arrival_time=None,
                 duration_mins=item.get("duration", {}).get("total", 0) // 60 if item.get("duration") else None,
                 stops=len(item.get("route", [])) - 1,
                 booking_url=booking_url,

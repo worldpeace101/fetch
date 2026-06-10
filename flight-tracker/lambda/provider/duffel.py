@@ -34,7 +34,7 @@ class DuffelProvider(FlightProvider):
         cabin_map = {"ECONOMY": "economy", "BUSINESS": "business"}
         payload = {
             "data": {
-                "slices": [{"origin": p.origin, "destination": p.destination, "departure_date": p.travel_date}],
+                "slices": [{"origin": p.origin, "destination": p.destination, "departure_date": p.departure_date}],
                 "passengers": [{"type": "adult"}],
                 "cabin_class": cabin_map.get(p.cabin_class, "economy"),
             }
@@ -62,9 +62,11 @@ class DuffelProvider(FlightProvider):
                 seats_available=item.get("available_services_metadata", {}).get("total_available_seats"),
                 departure_time=datetime.fromisoformat(dep_str) if dep_str else None,
                 arrival_time=datetime.fromisoformat(arr_str) if arr_str else None,
+                return_departure_time=None,
+                return_arrival_time=None,
                 duration_mins=slc.get("duration"),
                 stops=len(slc.get("segments", [])) - 1,
-                booking_url=build_fallback_url(p.origin, p.destination, p.travel_date, airline_code),
+                booking_url=build_fallback_url(p.origin, p.destination, p.departure_date, airline_code),
                 raw_offer=item,
             ))
         return offers

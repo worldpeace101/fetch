@@ -50,7 +50,7 @@ class AmadeusProvider(FlightProvider):
         params = {
             "originLocationCode": p.origin,
             "destinationLocationCode": p.destination,
-            "departureDate": p.travel_date,
+            "departureDate": p.departure_date,
             "adults": 1,
             "travelClass": cabin_map.get(p.cabin_class, "ECONOMY"),
             "currencyCode": "USD",
@@ -79,9 +79,11 @@ class AmadeusProvider(FlightProvider):
                 seats_available=int(seats) if seats else None,
                 departure_time=datetime.fromisoformat(dep_str) if dep_str else None,
                 arrival_time=datetime.fromisoformat(arr_str) if arr_str else None,
+                return_departure_time=None,
+                return_arrival_time=None,
                 duration_mins=None,
                 stops=len(itin.get("segments", [])) - 1,
-                booking_url=build_fallback_url(p.origin, p.destination, p.travel_date, airline_code),
+                booking_url=build_fallback_url(p.origin, p.destination, p.departure_date, airline_code),
                 raw_offer=item,
             ))
         return offers

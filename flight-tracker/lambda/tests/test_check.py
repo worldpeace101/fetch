@@ -7,7 +7,9 @@ def _make_offer(price=500.0, seats=5, airline="LH"):
     return Offer(
         airline_code=airline, airline_name="Lufthansa", cabin_class="ECONOMY",
         price_usd=price, currency="USD", seats_available=seats,
-        departure_time=None, arrival_time=None, duration_mins=None,
+        departure_time=None, arrival_time=None,
+        return_departure_time=None, return_arrival_time=None,
+        duration_mins=None,
         stops=0, booking_url="https://example.com", raw_offer={"booking_token": "tok"}
     )
 

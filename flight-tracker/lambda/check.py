@@ -30,7 +30,7 @@ def process_route(conn, provider: FlightProvider, route: dict, check_run_id: str
     params = SearchParams(
         origin=route["origin"],
         destination=route["destination"],
-        travel_date=str(route["travel_date"]),
+        departure_date=str(route["travel_date"]),
         cabin_class=route["cabin_class"],
     )
 

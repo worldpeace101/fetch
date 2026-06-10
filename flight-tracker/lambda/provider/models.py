@@ -5,8 +5,9 @@ from datetime import datetime
 class SearchParams:
     origin: str
     destination: str
-    travel_date: str
+    departure_date: str
     cabin_class: str
+    return_date: str | None = None
 
 @dataclass
 class Offer:
@@ -18,6 +19,8 @@ class Offer:
     seats_available: int | None
     departure_time: datetime | None
     arrival_time: datetime | None
+    return_departure_time: datetime | None
+    return_arrival_time: datetime | None
     duration_mins: int | None
     stops: int
     booking_url: str | None
