@@ -35,6 +35,10 @@ class KiwiProvider(FlightProvider):
             "limit": 50,
             "sort": "price",
         }
+        if p.return_date:
+            params["return_from"] = p.return_date
+            params["return_to"] = p.return_date
+
         resp = requests.get(TEQUILA_SEARCH, params=params,
                             headers={"apikey": self._api_key}, timeout=30)
         resp.raise_for_status()
@@ -48,6 +52,19 @@ class KiwiProvider(FlightProvider):
             )
             dep = item.get("dTime")
             arr = item.get("aTime")
+
+            # Extract return leg times for round trips
+            return_dep_time = None
+            return_arr_time = None
+            if p.return_date:
+                route_segs = item.get("route", [])
+                return_segs = [s for s in route_segs if s.get("flyFrom") == p.destination]
+                if return_segs:
+                    if return_segs[0].get("dTime"):
+                        return_dep_time = datetime.utcfromtimestamp(return_segs[0]["dTime"])
+                    if return_segs[-1].get("aTime"):
+                        return_arr_time = datetime.utcfromtimestamp(return_segs[-1]["aTime"])
+
             offers.append(Offer(
                 airline_code=airline_code,
                 airline_name=item.get("airlines", [airline_code])[0],
@@ -57,8 +74,8 @@ class KiwiProvider(FlightProvider):
                 seats_available=item.get("availability", {}).get("seats"),
                 departure_time=datetime.utcfromtimestamp(dep) if dep else None,
                 arrival_time=datetime.utcfromtimestamp(arr) if arr else None,
-                return_departure_time=None,
-                return_arrival_time=None,
+                return_departure_time=return_dep_time,
+                return_arrival_time=return_arr_time,
                 duration_mins=item.get("duration", {}).get("total", 0) // 60 if item.get("duration") else None,
                 stops=len(item.get("route", [])) - 1,
                 booking_url=booking_url,
