@@ -13,11 +13,12 @@ def _make_offer(price=500.0, seats=5, airline="LH"):
         stops=0, booking_url="https://example.com", raw_offer={"booking_token": "tok"}
     )
 
-def _make_route(min_seats=1, travel_date="2027-01-15"):
+def _make_route(min_seats=1, departure_date="2027-01-15", return_date=None):
     return {
         "id": "route-1", "user_id": "user-1",
         "origin": "AUS", "destination": "NRT",
-        "travel_date": travel_date,
+        "departure_date": departure_date,
+        "return_date": return_date,
         "cabin_class": "ECONOMY", "min_seats": min_seats,
     }
 
@@ -137,3 +138,17 @@ def test_confirm_seat_recheck_excludes_when_min_seats_2():
         process_route(conn, provider, _make_route(min_seats=2), "run-1", email_fn=MagicMock())
 
     mock_alert.assert_not_called()
+
+def test_round_trip_route_passes_return_date_to_provider():
+    conn = MagicMock()
+    provider = MagicMock()
+    provider.name = "kiwi"
+    provider.search.return_value = []
+
+    with patch("check.insert_snapshot", return_value="snap-1"), \
+         patch("check.get_price_low", return_value=None):
+        process_route(conn, provider, _make_route(return_date="2027-01-22"), "run-1", email_fn=MagicMock())
+
+    call_args = provider.search.call_args[0][0]
+    assert call_args.return_date == "2027-01-22"
+    assert call_args.departure_date == "2027-01-15"

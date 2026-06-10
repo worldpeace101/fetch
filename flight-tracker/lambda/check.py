@@ -20,8 +20,8 @@ def filter_offers_by_seats(offers: list[Offer], min_seats: int) -> list[Offer]:
 
 
 def process_route(conn, provider: FlightProvider, route: dict, check_run_id: str, email_fn):
-    travel_date = date.fromisoformat(str(route["travel_date"]))
-    if travel_date < date.today():
+    departure_date = date.fromisoformat(str(route["departure_date"]))
+    if departure_date < date.today():
         deactivate_route(conn, route["id"])
         logger.info("Route %s expired, deactivated", route["id"])
         return
@@ -30,7 +30,8 @@ def process_route(conn, provider: FlightProvider, route: dict, check_run_id: str
     params = SearchParams(
         origin=route["origin"],
         destination=route["destination"],
-        departure_date=str(route["travel_date"]),
+        departure_date=str(route["departure_date"]),
+        return_date=str(route["return_date"]) if route.get("return_date") else None,
         cabin_class=route["cabin_class"],
     )
 
