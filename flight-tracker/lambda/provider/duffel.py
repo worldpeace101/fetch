@@ -32,9 +32,13 @@ class DuffelProvider(FlightProvider):
     def search(self, p: SearchParams) -> list[Offer]:
         self._throttle()
         cabin_map = {"ECONOMY": "economy", "BUSINESS": "business"}
+        slices = [{"origin": p.origin, "destination": p.destination, "departure_date": p.departure_date}]
+        if p.return_date:
+            slices.append({"origin": p.destination, "destination": p.origin, "departure_date": p.return_date})
+
         payload = {
             "data": {
-                "slices": [{"origin": p.origin, "destination": p.destination, "departure_date": p.departure_date}],
+                "slices": slices,
                 "passengers": [{"type": "adult"}],
                 "cabin_class": cabin_map.get(p.cabin_class, "economy"),
             }
@@ -53,6 +57,18 @@ class DuffelProvider(FlightProvider):
             price = float(item.get("total_amount", 0))
             dep_str = seg.get("departing_at")
             arr_str = seg.get("arriving_at")
+
+            return_dep_time = None
+            return_arr_time = None
+            if p.return_date and len(item.get("slices", [])) > 1:
+                ret_slc = item["slices"][1]
+                ret_segs = ret_slc.get("segments", [])
+                if ret_segs:
+                    dep_s = ret_segs[0].get("departing_at")
+                    arr_s = ret_segs[-1].get("arriving_at")
+                    return_dep_time = datetime.fromisoformat(dep_s) if dep_s else None
+                    return_arr_time = datetime.fromisoformat(arr_s) if arr_s else None
+
             offers.append(Offer(
                 airline_code=airline_code,
                 airline_name=airline_name,
@@ -62,8 +78,8 @@ class DuffelProvider(FlightProvider):
                 seats_available=item.get("available_services_metadata", {}).get("total_available_seats"),
                 departure_time=datetime.fromisoformat(dep_str) if dep_str else None,
                 arrival_time=datetime.fromisoformat(arr_str) if arr_str else None,
-                return_departure_time=None,
-                return_arrival_time=None,
+                return_departure_time=return_dep_time,
+                return_arrival_time=return_arr_time,
                 duration_mins=slc.get("duration"),
                 stops=len(slc.get("segments", [])) - 1,
                 booking_url=build_fallback_url(p.origin, p.destination, p.departure_date, airline_code),
