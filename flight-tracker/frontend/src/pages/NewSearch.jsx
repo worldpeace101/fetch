@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { checkNow } from '../lib/checkNow'
 import ClassToggle from '../components/ClassToggle'
+import { useAuth } from '../hooks/useAuth'
 
 function TripTypeToggle({ value, onChange }) {
   const btn = (v) => ({
@@ -21,6 +22,7 @@ function TripTypeToggle({ value, onChange }) {
 
 export default function NewSearch() {
   const navigate = useNavigate()
+  const session = useAuth()
   const [tripType, setTripType] = useState('ONE_WAY')
   const [origin, setOrigin] = useState('')
   const [destination, setDestination] = useState('')
@@ -41,6 +43,7 @@ export default function NewSearch() {
     const { data, error: insertErr } = await supabase
       .from('tracked_routes')
       .insert({
+        user_id: session.user.id,
         origin: origin.toUpperCase(),
         destination: destination.toUpperCase(),
         departure_date: departureDate,
