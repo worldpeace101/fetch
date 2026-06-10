@@ -47,29 +47,85 @@ class AmadeusProvider(FlightProvider):
     def search(self, p: SearchParams) -> list[Offer]:
         self._throttle()
         cabin_map = {"ECONOMY": "ECONOMY", "BUSINESS": "BUSINESS"}
-        params = {
-            "originLocationCode": p.origin,
-            "destinationLocationCode": p.destination,
-            "departureDate": p.departure_date,
-            "adults": 1,
-            "travelClass": cabin_map.get(p.cabin_class, "ECONOMY"),
-            "currencyCode": "USD",
-            "max": 50,
-        }
-        resp = requests.get(f"{self._base_url}/v2/shopping/flight-offers",
-                            params=params, headers=self._headers(), timeout=30)
+
+        if p.return_date:
+            # Round-trip: POST with originDestinations
+            origin_destinations = [
+                {
+                    "id": "1",
+                    "originLocationCode": p.origin,
+                    "destinationLocationCode": p.destination,
+                    "departureDateTimeRange": {"date": p.departure_date},
+                },
+                {
+                    "id": "2",
+                    "originLocationCode": p.destination,
+                    "destinationLocationCode": p.origin,
+                    "departureDateTimeRange": {"date": p.return_date},
+                },
+            ]
+            body = {
+                "currencyCode": "USD",
+                "originDestinations": origin_destinations,
+                "travelers": [{"id": "1", "travelerType": "ADULT"}],
+                "sources": ["GDS"],
+                "searchCriteria": {
+                    "cabinRestrictions": [
+                        {
+                            "cabin": cabin_map.get(p.cabin_class, "ECONOMY"),
+                            "coverage": "MOST_SEGMENTS",
+                            "originDestinationIds": ["1", "2"],
+                        }
+                    ]
+                },
+            }
+            resp = requests.post(
+                f"{self._base_url}/v2/shopping/flight-offers",
+                json=body,
+                headers={**self._headers(), "Content-Type": "application/json"},
+                timeout=30,
+            )
+        else:
+            params = {
+                "originLocationCode": p.origin,
+                "destinationLocationCode": p.destination,
+                "departureDate": p.departure_date,
+                "adults": 1,
+                "travelClass": cabin_map.get(p.cabin_class, "ECONOMY"),
+                "currencyCode": "USD",
+                "max": 50,
+            }
+            resp = requests.get(
+                f"{self._base_url}/v2/shopping/flight-offers",
+                params=params,
+                headers=self._headers(),
+                timeout=30,
+            )
+
         resp.raise_for_status()
         data = resp.json()
 
         offers = []
         for item in data.get("data", []):
-            itin = item.get("itineraries", [{}])[0]
+            itineraries = item.get("itineraries", [])
+            itin = itineraries[0] if itineraries else {}
             seg = itin.get("segments", [{}])[0]
             airline_code = seg.get("carrierCode", "??")
             price = float(item.get("price", {}).get("total", 0))
             dep_str = seg.get("departure", {}).get("at")
-            arr_str = seg.get("arrival", {}).get("at")
+            arr_str = itin.get("segments", [{}])[-1].get("arrival", {}).get("at")
             seats = item.get("numberOfBookableSeats")
+
+            return_dep_time = None
+            return_arr_time = None
+            if p.return_date and len(itineraries) > 1:
+                ret_itin = itineraries[1]
+                ret_segs = ret_itin.get("segments", [])
+                dep_s = ret_segs[0].get("departure", {}).get("at") if ret_segs else None
+                arr_s = ret_segs[-1].get("arrival", {}).get("at") if ret_segs else None
+                return_dep_time = datetime.fromisoformat(dep_s) if dep_s else None
+                return_arr_time = datetime.fromisoformat(arr_s) if arr_s else None
+
             offers.append(Offer(
                 airline_code=airline_code,
                 airline_name=airline_code,
@@ -79,8 +135,8 @@ class AmadeusProvider(FlightProvider):
                 seats_available=int(seats) if seats else None,
                 departure_time=datetime.fromisoformat(dep_str) if dep_str else None,
                 arrival_time=datetime.fromisoformat(arr_str) if arr_str else None,
-                return_departure_time=None,
-                return_arrival_time=None,
+                return_departure_time=return_dep_time,
+                return_arrival_time=return_arr_time,
                 duration_mins=None,
                 stops=len(itin.get("segments", [])) - 1,
                 booking_url=build_fallback_url(p.origin, p.destination, p.departure_date, airline_code),
