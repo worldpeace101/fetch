@@ -4,12 +4,13 @@ CREATE TABLE profiles (
   created_at   TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE FUNCTION handle_new_user() RETURNS TRIGGER AS $$
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO profiles (id) VALUES (NEW.id);
+  INSERT INTO public.profiles (id) VALUES (NEW.id);
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
