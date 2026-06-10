@@ -7,13 +7,19 @@ const cardStyle = {
 
 export default function PriceCard({ route, low }) {
   const lowPrice = low ? `$${parseFloat(low.low_usd).toFixed(2)}` : 'No prices yet'
+  const isRoundTrip = !!route.return_date
+  const dateLabel = isRoundTrip
+    ? `${route.departure_date} → ${route.return_date}`
+    : route.departure_date
+  const tripLabel = isRoundTrip ? 'Round-trip' : 'One-way'
+
   return (
     <div style={cardStyle}>
       <div style={{ fontWeight: 700, fontSize: 18 }}>
         {route.origin} → {route.destination}
       </div>
       <div style={{ color: '#555', marginTop: 4 }}>
-        {route.travel_date} · {route.cabin_class} · {route.min_seats}+ seat(s)
+        {dateLabel} · {tripLabel} · {route.cabin_class} · {route.min_seats}+ seat(s)
       </div>
       <div style={{ marginTop: 8, fontSize: 20, color: '#2a7' }}>
         All-time low: {lowPrice}

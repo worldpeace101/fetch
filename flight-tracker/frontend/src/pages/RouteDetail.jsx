@@ -49,7 +49,10 @@ export default function RouteDetail() {
 
       <h1>{route.origin} → {route.destination}</h1>
       <p style={{ color: '#555' }}>
-        {route.travel_date} · {route.cabin_class} ·&nbsp;
+        {route.departure_date}
+        {route.return_date && <> → {route.return_date} &nbsp;·&nbsp; Round-trip</>}
+        {!route.return_date && <> &nbsp;·&nbsp; One-way</>}
+        &nbsp;·&nbsp; {route.cabin_class} &nbsp;·&nbsp;
         Minimum {currentMinSeats} seat(s)&nbsp;
         <select value={currentMinSeats} onChange={e => setMinSeatsEdit(parseInt(e.target.value))} style={{ marginLeft: 4 }}>
           <option value={1}>Any</option>
@@ -65,7 +68,7 @@ export default function RouteDetail() {
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            {['Airline','Price','All-time low','vs Original','Departure','Stops','Seats','Book'].map(h =>
+            {['Airline','Price','All-time low','vs Original','Departure','Return dep.','Stops','Seats','Book'].map(h =>
               <th key={h} style={{ ...td, textAlign: 'left', background: '#f4f4f4' }}>{h}</th>
             )}
           </tr>
@@ -83,6 +86,7 @@ export default function RouteDetail() {
                 <td style={td}>{lowPrice ? `$${lowPrice.toFixed(2)}` : '—'}</td>
                 <td style={td}>{vsOrig ? `${vsOrig}%` : '—'}</td>
                 <td style={td}>{s.departure_time ? new Date(s.departure_time).toLocaleString() : '—'}</td>
+                <td style={td}>{s.return_departure_time ? new Date(s.return_departure_time).toLocaleString() : '—'}</td>
                 <td style={td}>{s.stops ?? '—'}</td>
                 <td style={td}>{s.seats_available ?? '?'}</td>
                 <td style={td}>
